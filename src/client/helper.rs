@@ -1,0 +1,66 @@
+use base::message_proto::{Message, VoiceCallRequest, VoiceCallResponse};
+use hbb_common::get_time;
+use scrap::CodecFormat;
+use std::collections::HashMap;
+
+#[derive(Debug, Default)]
+pub struct FramePeaks {
+    pub capture_us: u32,
+    pub encode_us: u32,
+    pub decode_us: u32,
+    pub submit_us: u32,
+    pub gap_ms: u32,
+    pub burst_gaps: u32,
+    pub burst_gap_ms: u32,
+    pub encoder_starts: u32,
+    pub refresh_idrs: u32,
+    pub last_start: u32,
+}
+
+#[derive(Debug, Default)]
+pub struct FrameMetrics {
+    pub p95_ms: Option<u32>,
+    pub peaks: FramePeaks,
+}
+
+#[derive(Debug, Default)]
+pub struct QualityStatus {
+    pub speed: Option<String>,
+    pub fps: HashMap<usize, i32>,
+    pub delay: Option<i32>,
+    pub target_bitrate: Option<i32>,
+    pub codec_format: Option<CodecFormat>,
+    pub chroma: Option<String>,
+    pub video_width: Option<i32>,
+    pub video_height: Option<i32>,
+    pub frame_interval_p95_ms: Option<u32>,
+    pub frame_peaks: FramePeaks,
+    pub auto_fps: Option<usize>,
+    pub decoder_impl: Option<String>,
+    pub loss_rate: Option<f32>,
+    pub relay_status: Option<String>,
+    pub decode_queue_frames: Option<usize>,
+    pub video_recovery: &'static str,
+    pub direct_probe: &'static str,
+}
+
+#[inline]
+pub fn new_voice_call_request(is_connect: bool) -> Message {
+    let mut req = VoiceCallRequest::new();
+    req.is_connect = is_connect;
+    req.req_timestamp = get_time();
+    let mut msg = Message::new();
+    msg.set_voice_call_request(req);
+    msg
+}
+
+#[inline]
+pub fn new_voice_call_response(request_timestamp: i64, accepted: bool) -> Message {
+    let mut resp = VoiceCallResponse::new();
+    resp.accepted = accepted;
+    resp.req_timestamp = request_timestamp;
+    resp.ack_timestamp = get_time();
+    let mut msg = Message::new();
+    msg.set_voice_call_response(resp);
+    msg
+}

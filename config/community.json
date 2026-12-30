@@ -1,0 +1,9 @@
+{
+  "edition": "community",
+  "appName": "XXLinkCommunity",
+  "authBaseUrl": "",
+  "updateBaseUrl": "",
+  "updateChannel": "community-stable",
+  "autoUpdate": false,
+  "sourceUrl": "https://github.com/xuan15361519051-bit/xx-link"
+}

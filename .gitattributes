@@ -1,0 +1,22 @@
+* text=auto
+
+# Keep local build inputs and output out of source archives even if tracked.
+/config/*.local.json export-ignore
+/flutter/android/*key.properties export-ignore
+*.jks export-ignore
+*.keystore export-ignore
+.env export-ignore
+/dist export-ignore
+/logs export-ignore
+/server/desklink-auth/*.db* export-ignore
+/server/desklink-auth/*.sqlite* export-ignore
+/server/desklink-auth/*.secret export-ignore
+/server/desklink-auth/*.key export-ignore
+/server/desklink-auth/*.pem export-ignore
+
+# Local release records and screenshots may contain deployment or device details.
+/docs/1.* export-ignore
+/docs/screenshots export-ignore
+/docs/ACCEPTANCE_REPORT.md export-ignore
+/docs/BASELINE_BUILD_LOG.md export-ignore
+/docs/V[1-4]_*.md export-ignore

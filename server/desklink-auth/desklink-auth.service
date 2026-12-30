@@ -1,0 +1,44 @@
+[Unit]
+Description=DeskLink Private Account and Device Registry Service
+After=network.target
+
+[Service]
+Type=simple
+User=desklink
+Group=desklink
+WorkingDirectory=/opt/desklink-auth
+StateDirectory=desklink-auth
+Environment=PYTHONUNBUFFERED=1
+Environment=DESKLINK_AUTH_HOST=127.0.0.1
+Environment=DESKLINK_AUTH_PORT=18080
+Environment=DESKLINK_AUTH_DB=/var/lib/desklink-auth/desklink_auth.db
+# Provision this file first. Use the same settings for desklink_admin.py.
+Environment=DESKLINK_ACCESS_KEY_SECRET_FILE=/etc/desklink-auth/access-key.secret
+Environment=DESKLINK_REQUIRE_ACCESS_KEY_SECRET=1
+# Runs plain HTTP on loopback only when terminated behind Nginx TLS (nginx-desklink-auth.conf).
+# For direct TLS without Nginx, remove --allow-plain-http and pass --cert /path/cert.pem --key /path/key.pem.
+ExecStart=/usr/bin/python3 /opt/desklink-auth/desklink_auth_server.py --host ${DESKLINK_AUTH_HOST} --port ${DESKLINK_AUTH_PORT} --db ${DESKLINK_AUTH_DB} --releases-dir /var/lib/desklink-auth/releases --allow-plain-http
+Restart=on-failure
+RestartSec=3
+
+# Process hardening
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+TasksMax=64
+MemoryMax=512M
+LimitNOFILE=4096
+ReadWritePaths=/var/lib/desklink-auth
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

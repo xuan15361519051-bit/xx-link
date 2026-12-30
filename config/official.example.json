@@ -1,0 +1,9 @@
+{
+  "edition": "official",
+  "appName": "DeskLink",
+  "authBaseUrl": "https://auth.example.invalid/xx-link",
+  "updateBaseUrl": "https://auth.example.invalid/xx-link",
+  "updateChannel": "stable",
+  "autoUpdate": true,
+  "sourceUrl": "https://source.example.invalid/xx-link"
+}

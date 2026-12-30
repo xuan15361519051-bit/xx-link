@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="320dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path
+        android:fillColor="#0E1525"
+        android:pathData="M16,0.5A15.5,15.5 0,1 1,16 31.5A15.5,15.5 0,1 1,16 0.5Z"
+        android:strokeWidth="1"
+        android:strokeColor="#334155" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M19.58,14.82 Q19.83,14.82 19.71,15.04 L18.62,16.96 Q18.50,17.18 18.24,17.18 L13.76,17.18 Q13.50,17.18 13.38,16.96 L12.29,15.04 Q12.17,14.82 12.42,14.82 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M8.88,21.71 Q9.14,21.71 9.26,21.49 L10.78,18.82 Q10.90,18.61 10.78,18.39 L9.77,16.62 Q9.65,16.40 9.52,16.62 L6.75,21.49 Q6.62,21.71 6.88,21.71 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M13.02,14.43 Q13.28,14.43 13.40,14.21 L15.51,10.51 Q15.63,10.29 15.38,10.29 L13.37,10.29 Q13.12,10.29 13.00,10.51 L11.48,13.18 Q11.35,13.39 11.48,13.61 L11.82,14.21 Q11.94,14.43 12.20,14.43 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M22.23,16.62 Q22.35,16.40 22.48,16.62 L25.25,21.49 Q25.38,21.71 25.12,21.71 L23.12,21.71 Q22.86,21.71 22.74,21.49 L21.22,18.82 Q21.10,18.61 21.22,18.39 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M20.52,13.18 Q20.65,13.39 20.52,13.61 L20.18,14.21 Q20.06,14.43 19.80,14.43 L18.98,14.43 Q18.72,14.43 18.60,14.21 L16.49,10.51 Q16.37,10.29 16.62,10.29 L18.63,10.29 Q18.88,10.29 19.00,10.51 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M6.75,10.51 Q6.62,10.29 6.88,10.29 L8.88,10.29 Q9.14,10.29 9.26,10.51 L15.51,21.49 Q15.63,21.71 15.38,21.71 L13.37,21.71 Q13.12,21.71 13.00,21.49 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16.49,21.49 Q16.37,21.71 16.62,21.71 L18.63,21.71 Q18.88,21.71 19.00,21.49 L25.25,10.51 Q25.38,10.29 25.12,10.29 L23.12,10.29 Q22.86,10.29 22.74,10.51 Z" />
+</vector>

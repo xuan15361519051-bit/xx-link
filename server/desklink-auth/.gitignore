@@ -1,0 +1,11 @@
+*.db
+*.db-*
+*.sqlite
+*.sqlite*
+*.pem
+*.key
+*.secret
+*.db.bak*
+*.crt
+__pycache__/
+*.pyc
