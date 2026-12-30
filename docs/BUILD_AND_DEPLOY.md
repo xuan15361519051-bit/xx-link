@@ -51,9 +51,24 @@ Copy-Item -LiteralPath "$wrapper\gradle\wrapper\gradle-wrapper.jar" -Destination
 - Windows 输出在 `dist\windows\XXLinkCommunity-<版本>-windows-x64-*`。便携目录、ZIP、自解压 EXE 及构建清单同目录。仅测试便携目录时可加 `-SkipSetupExe`。
 - Android 输出在 `dist\android\XXLinkCommunity-<版本>-arm64-v8a-*`。Debug 包名额外带 `.debug`。发行版使用 `flutter/android/community-key.properties` 指向独立密钥。生成脚本只创建社区版密钥，已有文件不覆盖，缺失其中一个时停止。已分发社区版也应持续使用原社区密钥。
 - 同一工作区一次只能运行一个构建脚本。脚本独占 `dist/.build.lock` 并固定当前仓库的 Cargo 产物目录。不要在同一个工作区同时调用底层 Flutter、Cargo 或 Gradle 命令。并行构建应使用独立检出目录。
-- 社区版默认使用 `config/community.json`。需要自托管时复制为 `config/community.local.json`，保留身份字段。仅设置 `authBaseUrl` 可启用账号，仍不检查更新。仅设置 `updateBaseUrl` 可手动查更新，自动检查还需 `autoUpdate=true`。通道默认 `community-stable`，不能使用 `stable`。两个服务可以分开部署。Android 和 Windows 应使用同一套自建服务。
+- 社区版默认使用 `config/community.json`，账号地址留空，更新从本项目的 GitHub Releases 获取。自建版本请复制为 `config/community.local.json`。可以单独设置 `authBaseUrl`。若使用自己的签名或分发渠道，应将 `updateBaseUrl` 清空且将 `autoUpdate` 设为 `false`，或改为自己的更新服务。自建服务仍提供 `/api/v1/updates/latest`，设置 `autoUpdate=false` 后仅手动检查。社区通道不能使用 `stable`。
 - 服务地址采用 HTTPS，不在 URL 中写账号、密码、查询参数或片段。社区版本机调试可使用 `-AuthBaseUrl http://127.0.0.1:18443`。自签名 TLS 只接受显式启用的回环调试。开发机和手机的回环地址各指向设备自身。
 - Windows 社区版独立使用 `XXLinkCommunity` 服务、数据目录、IPC、窗口类、安装路径和 URI。原隐私窗口组件按全局类名工作，旧正式版无法识别窗口归属，故社区被控端不启用隐私模式。社区安装和卸载流程不移除正式用户可能仍在使用的打印驱动、证书和虚拟显示驱动。
+
+### 发布社区版更新
+
+1. 使用新的三段版本号和递增的构建号。同步修改 `flutter/pubspec.yaml`、两个 Cargo 包的版本和锁文件。使用同一个干净提交构建 Windows x64 和 Android arm64，保留上一版安卓社区签名。检查包名、证书、Windows 产品身份和两个构建清单中的提交号。
+2. 用 Python 3.11 或更高版本从两个构建清单生成更新文件。下面的命令只读取本地成品，两个 JSON 旁边应分别有对应的安装器和 APK。
+
+```powershell
+$v = '1.6.4'
+python scripts/community_update.py --windows "dist/windows/XXLinkCommunity-$v-windows-x64.json" --android "dist/android/XXLinkCommunity-$v-arm64-v8a.json" --output dist/community-update.json --notes "本次更新说明"
+```
+
+3. 在本仓库创建指向该提交的 `v1.6.4-community` 标签和 Release 草稿。上传 EXE、ZIP、APK、`community-update.json` 和校验清单 `SHA256SUMS.txt`，核对内容后再公开并设为 Latest。每个新版本使用新标签。不要上传本地配置、原始构建记录或签名材料。
+4. 匿名下载[最新更新清单](https://github.com/xuan15361519051-bit/xx-link/releases/latest/download/community-update.json)，核实版本、文件名和摘要。客户端从固定仓库按版本下载 EXE 或 APK，每次跳转仅允许相应的 GitHub 地址。清单和安装包同由 GitHub 提供，请保护仓库发布权限。新版本安装前会再次校验文件，安卓还会核对包名和签名。
+
+1.6.3 未内置更新源，需要先手动升级一次。网络暂时不可用时可继续远控，恢复后可手动检查。若需撤回有问题的版本，请先将已验证的社区版 Release 设为 Latest，随后发布版本号更高的修复包。客户端不自动降级。
 
 ## 3. 正式版延续现有用户
 

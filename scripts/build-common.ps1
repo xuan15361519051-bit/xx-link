@@ -68,6 +68,9 @@ function Get-DeskLinkDartDefines {
     "--dart-define=DESKLINK_UPDATE_CHANNEL=$($Profile.updateChannel)"
     "--dart-define=DESKLINK_AUTO_UPDATE=$($Profile.autoUpdate.ToString().ToLowerInvariant())"
     "--dart-define=DESKLINK_SOURCE_URL=$($Profile.sourceUrl)"
+    if ($Profile.edition -ceq 'community') {
+        "--dart-define=DESKLINK_BUILD_VERSION=$((Get-DeskLinkVersion).Name)"
+    }
     if ($AllowLocalSelfSignedTls) { '--dart-define=DESKLINK_ALLOW_LOCAL_SELF_SIGNED_TLS=true' }
 }
 

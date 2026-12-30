@@ -18,7 +18,9 @@ try {
     . (Join-Path $work 'scripts\build-common.ps1')
     $community = Get-DeskLinkBuildProfile
     if ($community.appName -cne 'XXLinkCommunity' -or $community.authBaseUrl -or
-        $community.updateBaseUrl -or $community.autoUpdate -or $community.updateChannel -cne 'community-stable') {
+        $community.updateBaseUrl -cne 'https://github.com/xuan15361519051-bit/xx-link' -or
+        $community.sourceUrl -cne $community.updateBaseUrl -or
+        -not $community.autoUpdate -or $community.updateChannel -cne 'community-stable') {
         throw 'Invalid default Community profile'
     }
     Assert-DeskLinkRejected { Get-DeskLinkBuildProfile -Edition official }
@@ -31,6 +33,9 @@ try {
     $community | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $work 'config\community.local.json') -Encoding UTF8
     Assert-DeskLinkRejected { Get-DeskLinkBuildProfile }
     $version = Get-DeskLinkVersion
+    if ((Get-DeskLinkDartDefines $community) -cnotcontains "--dart-define=DESKLINK_BUILD_VERSION=$($version.Name)") {
+        throw 'Missing Community version fallback'
+    }
     Assert-DeskLinkRejected { Get-DeskLinkVersion '9.99.999' }
     $lock = Enter-DeskLinkBuild
     try { Assert-DeskLinkRejected { Enter-DeskLinkBuild } } finally { $lock.Dispose() }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
@@ -15,11 +16,14 @@ import 'package:path_provider/path_provider.dart';
 
 import 'desklink_auth_config.dart';
 import 'desklink_build_config.dart';
+import 'desklink_github_update.dart';
 import 'desklink_outgoing_session_tracker.dart';
 import 'desklink_sha256.dart';
 import 'desklink_tailscale.dart';
 import 'desklink_windows_package.dart';
 
+const kDeskLinkFallbackVersion =
+    String.fromEnvironment('DESKLINK_BUILD_VERSION', defaultValue: '1.6.3');
 const String kOptionDeskLinkUpdateSkippedVersion =
     'desklink-update-skipped-version';
 const String kDeskLinkUpdateToVerifiedKey = 'desklink-update-to-verified';
@@ -208,7 +212,7 @@ class DeskLinkUpdateSnapshot {
 
   const DeskLinkUpdateSnapshot({
     this.phase = DeskLinkUpdatePhase.idle,
-    this.currentVersion = '1.6.3',
+    this.currentVersion = kDeskLinkFallbackVersion,
     this.currentBuild = 0,
     this.availableRelease,
     this.downloadedBytes = 0,
@@ -252,7 +256,7 @@ class DeskLinkUpdateSnapshot {
 
   String get currentVersionLabel {
     final cleaned = _stripLeadingV(currentVersion);
-    return cleaned.isEmpty ? 'v1.6.3' : 'v$cleaned';
+    return cleaned.isEmpty ? 'v$kDeskLinkFallbackVersion' : 'v$cleaned';
   }
 
   DeskLinkUpdateSnapshot copyWith({
@@ -855,6 +859,10 @@ class DeskLinkUpdateService extends ChangeNotifier {
   }
 
   final DeskLinkAuthConfig? _configOverride;
+  bool get _usesGithub =>
+      !DeskLinkBuildConfig.isOfficial &&
+      (_configOverride?.baseUri.toString() ?? DeskLinkBuildConfig.updateBaseUrl) ==
+          DeskLinkGithubUpdate.repository;
   bool get enabled => _configOverride != null ||
       DeskLinkBuildConfig.updateBaseUrl.trim().isNotEmpty;
   final DeskLinkUpdateInstaller _installer;
@@ -1035,8 +1043,14 @@ class DeskLinkUpdateService extends ChangeNotifier {
       }
     } catch (_) {}
     final fallback = _splitVersionAndBuild(version, '');
+    if (_usesGithub && fallback.version.isEmpty) {
+      return (
+        version: const String.fromEnvironment('DESKLINK_BUILD_VERSION'),
+        buildNumber: 0,
+      );
+    }
     return (
-      version: fallback.version.isEmpty ? '1.6.3' : fallback.version,
+      version: fallback.version.isEmpty ? kDeskLinkFallbackVersion : fallback.version,
       buildNumber: fallback.buildNumber,
     );
   }
@@ -1102,7 +1116,7 @@ class DeskLinkUpdateService extends ChangeNotifier {
     });
   }
 
-  /// Checks `/api/v1/updates/latest`, deduplicating concurrent calls.
+  /// Deduplicates concurrent checks against the configured distribution.
   Future<DeskLinkUpdateSnapshot> checkForUpdates({bool manual = false}) {
     if (!enabled) return Future.value(_snapshot);
     if (_snapshot.phase == DeskLinkUpdatePhase.downloading ||
@@ -1145,16 +1159,21 @@ class DeskLinkUpdateService extends ChangeNotifier {
     HttpClient? client;
     try {
       final config = _resolveConfig();
-      final endpoint = config.resolveEndpoint('/api/v1/updates/latest');
-      final checkUri = endpoint.replace(
-        queryParameters: <String, String>{
-          'platform': effectivePlatform,
-          'arch': effectiveArch,
-          'current_version': current.version,
-          'current_build': '${current.buildNumber}',
-          'channel': _channel,
-        },
-      );
+      final github = _usesGithub;
+      if (github && current.version.isEmpty) {
+        throw const FormatException('未能读取当前版本，请重新打开应用后重试');
+      }
+      final checkUri = github
+          ? DeskLinkGithubUpdate.manifestUri
+          : config.resolveEndpoint('/api/v1/updates/latest').replace(
+              queryParameters: <String, String>{
+                'platform': effectivePlatform,
+                'arch': effectiveArch,
+                'current_version': current.version,
+                'current_build': '${current.buildNumber}',
+                'channel': _channel,
+              },
+            );
       validateUpdateUri(checkUri);
 
       client = _createHttpClient(config);
@@ -1164,8 +1183,9 @@ class DeskLinkUpdateService extends ChangeNotifier {
         timeout: config.requestTimeout,
       );
 
-      final bodyText =
-          await utf8.decodeStream(response.timeout(config.requestTimeout));
+      final bodyText = github
+          ? await _readGithubManifest(response).timeout(config.requestTimeout)
+          : await utf8.decodeStream(response.timeout(config.requestTimeout));
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw DeskLinkAuthConfigException(
           '检查更新失败 (HTTP ${response.statusCode})',
@@ -1175,8 +1195,12 @@ class DeskLinkUpdateService extends ChangeNotifier {
       if (rawJson is! Map) {
         throw const FormatException('更新服务返回了无效的 JSON 数据');
       }
+      final data = Map<String, dynamic>.from(rawJson);
       final parsed = DeskLinkUpdateCheckResponse.fromJson(
-        Map<String, dynamic>.from(rawJson),
+        github
+            ? DeskLinkGithubUpdate.parse(data,
+                platform: effectivePlatform, arch: effectiveArch)
+            : data,
       );
       final checkedAt = _now();
       final latest = parsed.latest;
@@ -1186,12 +1210,16 @@ class DeskLinkUpdateService extends ChangeNotifier {
               latest.channel != _channel)) {
         throw const FormatException('更新包的平台、架构或发布通道与当前应用不匹配');
       }
+      // Each GitHub tag identifies a single version, even if the local build
+      // number could not be read from the platform.
       final isNewerVersion = latest != null &&
+          (!github || effectivePlatform != 'android' ||
+              latest.buildNumber > current.buildNumber) &&
           compareDeskLinkVersions(
                 latest.version,
-                latest.buildNumber,
+                github ? 0 : latest.buildNumber,
                 current.version,
-                current.buildNumber,
+                github ? 0 : current.buildNumber,
               ) >
               0;
       var isBelowMinSupported = false;
@@ -1279,6 +1307,11 @@ class DeskLinkUpdateService extends ChangeNotifier {
           lastCheckedAt: checkedAt,
         ),
       );
+      if (github && DeskLinkBuildConfig.autoUpdate && !manual && !_disposed &&
+          _snapshot.phase == DeskLinkUpdatePhase.available &&
+          !_snapshot.isVersionSkipped) {
+        return downloadUpdate();
+      }
       return _snapshot;
     } catch (e) {
       final msg = _formatErrorMessage(e, fallback: '检查更新失败，请检查网络后重试');
@@ -1825,6 +1858,20 @@ class DeskLinkUpdateService extends ChangeNotifier {
     if (release == null || release.mandatory) return;
     final key = release.versionKey;
     await _persistSkippedVersion(key);
+    // A background download can finish before the user dismisses its banner.
+    if (_usesGithub &&
+        _snapshot.availableRelease == release &&
+        (_snapshot.phase == DeskLinkUpdatePhase.readyToInstall ||
+            _snapshot.phase == DeskLinkUpdatePhase.needsUnknownSourcesPermission)) {
+      _updateSnapshot(_snapshot.copyWith(
+        phase: DeskLinkUpdatePhase.available,
+        skippedVersion: key,
+        clearLocalFilePath: true,
+        clearProgress: true,
+        clearStatusMessage: true,
+      ));
+      return;
+    }
     _updateSnapshot(_snapshot.copyWith(skippedVersion: key));
   }
 
@@ -1903,6 +1950,22 @@ class DeskLinkUpdateService extends ChangeNotifier {
     throw const _InterruptedDownload();
   }
 
+  static Future<String> _readGithubManifest(HttpClientResponse response) async {
+    if (response.statusCode != HttpStatus.ok) {
+      throw DeskLinkAuthConfigException(
+        '检查 GitHub 更新失败 (HTTP ${response.statusCode})',
+      );
+    }
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in response) {
+      if (bytes.length + chunk.length > 32 * 1024) {
+        throw const FormatException('社区版更新清单过大');
+      }
+      bytes.add(chunk);
+    }
+    return utf8.decode(bytes.takeBytes());
+  }
+
   Future<HttpClientResponse> _getWithValidatedRedirects(
     HttpClient client,
     Uri initialUri, {
@@ -1911,6 +1974,7 @@ class DeskLinkUpdateService extends ChangeNotifier {
   }) async {
     var currentUri = initialUri;
     for (var hop = 0; hop <= _maxRedirects; hop++) {
+      if (_usesGithub) DeskLinkGithubUpdate.validateUri(currentUri);
       validateUpdateUri(currentUri);
       final request = await client.getUrl(currentUri).timeout(timeout);
       request.followRedirects = false;

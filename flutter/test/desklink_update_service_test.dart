@@ -13,6 +13,7 @@ import 'package:flutter_hbb/desklink/desklink_account_store.dart';
 import 'package:flutter_hbb/desklink/desklink_auth_config.dart';
 import 'package:flutter_hbb/desklink/desklink_build_config.dart';
 import 'package:flutter_hbb/desklink/desklink_desktop_home.dart';
+import 'package:flutter_hbb/desklink/desklink_github_update.dart';
 import 'package:flutter_hbb/desklink/desklink_outgoing_session_tracker.dart';
 import 'package:flutter_hbb/desklink/desklink_settings_view.dart';
 import 'package:flutter_hbb/desklink/desklink_sha256.dart';
@@ -343,6 +344,30 @@ void main() {
       expect(service.enabled, isFalse);
       expect((await service.checkForUpdates()).phase, DeskLinkUpdatePhase.idle);
       expect((await service.checkForUpdates(manual: true)).phase, DeskLinkUpdatePhase.idle);
+    });
+  }
+
+  if (!DeskLinkBuildConfig.isOfficial) {
+    test('skipping an automatically downloaded GitHub release hides the banner',
+        () async {
+      var skipped = '';
+      final service = DeskLinkUpdateService(
+        config: DeskLinkAuthConfig.fromEnvironment(
+          baseUrl: DeskLinkGithubUpdate.repository,
+        ),
+        writeSkippedVersion: (value) async { skipped = value; },
+      );
+      addTearDown(service.dispose);
+      final release = _sampleRelease();
+      service.setSnapshotForTesting(DeskLinkUpdateSnapshot(
+        phase: DeskLinkUpdatePhase.readyToInstall,
+        availableRelease: release,
+        localFilePath: 'already-verified.exe',
+      ));
+      await service.skipCurrentVersion();
+      expect(skipped, release.versionKey);
+      expect(service.snapshot.shouldShowBanner, isFalse);
+      expect(service.snapshot.availableRelease, release);
     });
   }
 

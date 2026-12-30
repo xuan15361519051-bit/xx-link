@@ -769,7 +769,7 @@ class _AndroidProfilePageState extends State<AndroidProfilePage> {
   }
 
   Future<void> _showAboutDialog() async {
-    final ver = version.trim().isNotEmpty ? version.trim() : '1.6.3';
+    final ver = version.trim().isNotEmpty ? version.trim() : kDeskLinkFallbackVersion;
     await showDeskLinkDialog<void>(
       context: context,
       builder: (ctx) => DeskLinkDialog(

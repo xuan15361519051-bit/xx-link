@@ -11,15 +11,21 @@ XX Link 是基于 [RustDesk 1.5.3](https://github.com/rustdesk/rustdesk/commit/9
 | 链接协议 | `xxlinkcommunity://` | `desklink://` |
 | 默认直连及局域网发现端口 | 21318 / 21319 | 21218 / 21219 |
 | 账号 | 默认免登录，可接自建服务 | 保留既有登录和设备绑定 |
-| 更新 | 默认关闭，可设独立源和通道 | 沿用原服务及 `stable` 通道 |
+| 更新 | GitHub Releases，`community-stable` 通道 | 沿用原服务及 `stable` 通道 |
 
 ## 从社区版开始
 
-1. 按[构建指南](docs/BUILD_AND_DEPLOY.md)准备工具链和匹配版本的桥接文件，构建 Windows 或 Android 客户端。
-2. 在网络设置中填写自建 ID 服务器及其公钥，按需指定中继服务器。两端应使用匹配的服务配置。默认不提供账号、公共节点或官方更新服务。
+1. 从 [GitHub Releases](https://github.com/xuan15361519051-bit/xx-link/releases/latest) 下载 Windows x64 安装包、便携包或 Android arm64 APK，也可以按[构建指南](docs/BUILD_AND_DEPLOY.md)编译。
+2. 在两端首页点击“配置 ID / 中继服务器”，填写自建服务器地址和对应的公钥，测试连接后点“确认”。默认不提供账号或公共远控节点。
 3. 在 Windows 被控端确认本机 ID 和访问密码，在控制端按 ID 连接。可使用远程编程工具栏、触控板、文本发送和连接质量面板。Windows 被控端可在会话提示中断开来访连接。
 
 不配置账号服务也能使用手动连接。需要集中管理设备时，参阅[自建账号服务指南](server/desklink-auth/README.md)。账号服务不替代 `hbbs` 和 `hbbr`。社区版 Windows 被控端暂不提供隐私模式，安装、升级和卸载不接管机器级共享打印驱动。
+
+## 社区版更新
+
+**1.6.3 用户需要手动升级一次。** Windows 安装版用新版安装包覆盖，便携版可将新版 ZIP 解压到新目录。安卓请使用同一来源、相同签名的新版 APK 覆盖安装。无需先卸载。
+
+从 1.6.4 起，社区版启动后自动检查 GitHub Releases，运行期间每 6 小时检查一次。发现新版本后自动下载安装包并校验大小和 SHA-256，点“立即安装”后才启动安装流程。Windows 便携版使用安装程序升级，想保留便携方式请自行下载 ZIP。也可以在 Windows 设置或安卓“我的”中手动检查更新。
 
 ## 开发和维护
 
